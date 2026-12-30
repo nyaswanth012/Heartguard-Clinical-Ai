@@ -1,8 +1,14 @@
-.venv
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
 .env
 .DS_Store
 *.log
-database/heart_disease.db
+database/
+*.db
+*.db-wal
+*.db-shm
+.dev_secret_key

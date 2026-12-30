@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: heartguard
+      POSTGRES_USER: heartguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U heartguard -d heartguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  heartguard:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg2://heartguard:${POSTGRES_PASSWORD}@postgres:5432/heartguard
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?Set FIELD_ENCRYPTION_KEY in .env}
+      MODEL_SIGNING_KEY: ${MODEL_SIGNING_KEY:?Set MODEL_SIGNING_KEY in .env}
+      AUDIT_SIGNING_KEY: ${AUDIT_SIGNING_KEY:?Set AUDIT_SIGNING_KEY in .env}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TRUST_PROXY_HEADERS: "true"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      REQUIRE_MODEL_SIGNATURE: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  pgdata:

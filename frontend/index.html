@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070d19">
+  <meta name="description" content="HeartGuard v2 — Encrypted, Role-Protected Cardiac Risk Assessment Platform">
+  <title>HeartGuard v2 — Cardiac Risk &amp; Security Console</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Action</h3>
+        <button type="button" class="icon-btn" id="confirmCloseBtn" aria-label="Close">×</button>
+      </div>
+      <p id="confirmMessage" class="muted"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assessment Detail Modal -->
+  <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="detailTitle">Assessment Report</h3>
+          <p id="detailSubtitle" class="muted small"></p>
+        </div>
+        <div class="row-gap">
+          <button type="button" class="btn btn-secondary btn-sm" id="detailPrintBtn">Print</button>
+          <button type="button" class="icon-btn" id="detailCloseBtn" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="detailBody" class="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- Strict Authentication View -->
+  <section id="authView" class="auth-shell hidden">
+    <div class="auth-panel">
+      <div class="auth-brand">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            <path d="M3.22 12H9.5l1.5-3 2 6 1.5-3h6.28"/>
+          </svg>
+        </div>
+        <div>
+          <h1>HeartGuard <span class="badge-pill">v2</span></h1>
+          <p class="muted small">Zero-trust cardiac risk estimation &amp; audit platform</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="tabLoginBtn" role="tab" aria-selected="true">Sign In</button>
+        <button type="button" class="auth-tab" id="tabRegisterBtn" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <div id="authAlert" class="alert hidden" role="alert"></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="stack" autocomplete="on" novalidate>
+        <div class="field">
+          <label for="loginIdentifier">Username or Email</label>
+          <input type="text" id="loginIdentifier" name="identifier" placeholder="jane.doe or jane@example.com" autocomplete="username" required minlength="3" maxlength="254">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" class="toggle-pw" data-target="loginPassword" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">Sign In Securely</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="stack hidden" autocomplete="on" novalidate>
+        <div class="grid-2">
+          <div class="field">
+            <label for="regUsername">Username</label>
+            <input type="text" id="regUsername" name="username" placeholder="jane.doe" autocomplete="username" required minlength="3" maxlength="32">
+          </div>
+          <div class="field">
+            <label for="regFullName">Full Name</label>
+            <input type="text" id="regFullName" name="full_name" placeholder="Jane Doe" autocomplete="name" maxlength="120">
+          </div>
+        </div>
+        <div class="field">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" name="email" placeholder="jane@example.com" autocomplete="email" required maxlength="254">
+        </div>
+        <div class="field">
+          <label for="regPassword">Strong Password</label>
+          <div class="password-wrap">
+            <input type="password" id="regPassword" name="password" placeholder="10+ chars, upper, lower, digit, symbol" autocomplete="new-password" required minlength="10" maxlength="128">
+            <button type="button" class="toggle-pw" data-target="regPassword" aria-label="Show password">Show</button>
+          </div>
+          <div class="pw-strength" aria-hidden="true">
+            <div id="regPwBar" class="pw-bar"></div>
+          </div>
+          <ul id="regPwRules" class="pw-rules">
+            <li data-rule="len">At least 10 characters</li>
+            <li data-rule="case">Uppercase &amp; lowercase letters</li>
+            <li data-rule="num">At least one digit</li>
+            <li data-rule="sym">At least one special symbol</li>
+          </ul>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="registerSubmitBtn">Create Protected Account</button>
+      </form>
+
+      <div class="auth-security-strip">
+        <span>bcrypt + SHA-256</span>
+        <span>AES/Fernet Per-User</span>
+        <span>CSRF + Rate Limit</span>
+        <span>HMAC Audit Chain</span>
+      </div>
+    </div>
+
+    <aside class="auth-side">
+      <div class="glass-card hero-security">
+        <span class="eyebrow">Security Architecture</span>
+        <h2>Built for privacy &amp; integrity from day one</h2>
+        <ul class="check-list">
+          <li>No anonymous or public access — strict server-side opaque sessions stored as SHA-256 hashes.</li>
+          <li>Every clinical record is encrypted with a per-user HKDF-derived Fernet key and protected by an HMAC tag.</li>
+          <li>Pickle-free pure-NumPy 6-model ensemble signed with HMAC-SHA256 to prevent deserialization RCE.</li>
+          <li>Tamper-evident hash-chained audit trail with live administrator verification console.</li>
+        </ul>
+      </div>
+      <div class="disclaimer-box">
+        <strong>Medical Disclaimer:</strong> HeartGuard v2 is an educational statistical risk-estimation tool and does not provide medical advice, diagnosis, or treatment. Always consult a qualified physician.
+      </div>
+    </aside>
+  </section>
+
+  <!-- Authenticated Application Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Mobile top bar -->
+    <header class="mobile-bar">
+      <button type="button" class="icon-btn" id="mobileMenuBtn" aria-label="Open menu">☰</button>
+      <span class="brand-inline">HeartGuard <span class="badge-pill">v2</span></span>
+      <button type="button" class="btn btn-secondary btn-xs" id="mobileLogoutBtn">Sign Out</button>
+    </header>
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo-mark sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            <path d="M3.22 12H9.5l1.5-3 2 6 1.5-3h6.28"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">HeartGuard</div>
+          <div class="muted tiny">Secure Clinical ML</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary">
+        <button type="button" class="nav-item active" data-view="dashboard">Overview</button>
+        <button type="button" class="nav-item" data-view="assess">New Assessment</button>
+        <button type="button" class="nav-item" data-view="history">History</button>
+        <button type="button" class="nav-item" data-view="assistant">Assistant</button>
+        <button type="button" class="nav-item" data-view="account">Account &amp; Security</button>
+        <button type="button" class="nav-item admin-only hidden" data-view="admin" id="adminNavBtn">Admin Console</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="avatar" id="sidebarAvatar">U</div>
+          <div class="user-meta">
+            <div id="sidebarName" class="user-name">—</div>
+            <div id="sidebarRole" class="muted tiny">user</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-block btn-sm" id="logoutBtn">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <!-- 1. Overview Dashboard -->
+      <section id="view-dashboard" class="view active">
+        <div class="page-head">
+          <div>
+            <h2 id="dashGreeting">Welcome back</h2>
+            <p class="muted">Real-time overview of your encrypted cardiac assessments and model integrity.</p>
+          </div>
+          <div class="row-gap">
+            <button type="button" class="btn btn-primary" id="dashStartBtn">New Assessment</button>
+          </div>
+        </div>
+
+        <div id="datasetWarningBanner" class="banner banner-warn hidden"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Saved Assessments</span>
+            <strong id="kpiTotal" class="kpi-val">0</strong>
+            <span class="muted tiny">Encrypted per-user</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Average Est. Risk</span>
+            <strong id="kpiAvg" class="kpi-val">0%</strong>
+            <span class="muted tiny">Soft-voting ensemble</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Latest Risk Tier</span>
+            <strong id="kpiLatest" class="kpi-val">—</strong>
+            <span id="kpiLatestDate" class="muted tiny">No records yet</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">ML Artifact Status</span>
+            <strong id="kpiModelStatus" class="kpi-val text-ok">Verified</strong>
+            <span id="kpiModelMeta" class="muted tiny">HMAC-SHA256</span>
+          </div>
+        </div>
+
+        <div class="grid-2-wide">
+          <div class="glass-card">
+            <div class="card-head">
+              <h3>Risk Trend</h3>
+              <span class="muted tiny">Last 14 assessments</span>
+            </div>
+            <div id="trendChart" class="chart-box"></div>
+          </div>
+          <div class="glass-card">
+            <div class="card-head">
+              <h3>Risk Distribution</h3>
+              <span class="muted tiny">Your account</span>
+            </div>
+            <div id="distChart" class="chart-box"></div>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-head">
+            <h3>Ensemble Model Transparency</h3>
+            <span id="modelVersionPill" class="badge-pill">—</span>
+          </div>
+          <p class="muted small">Metrics are computed via honest stratified K-fold cross-validation on the active local dataset — never hardcoded.</p>
+          <div id="modelMetricsGrid" class="metrics-strip"></div>
+        </div>
+      </section>
+
+      <!-- 2. New Assessment -->
+      <section id="view-assess" class="view">
+        <div class="page-head">
+          <div>
+            <h2>Clinical Risk Assessment</h2>
+            <p class="muted">Enter patient metrics across 3 validated steps. Values are encrypted at rest under your personal derived key.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm hidden" id="resetAssessBtn">Start Over</button>
+        </div>
+
+        <div id="assessWizard" class="glass-card">
+          <div class="stepper">
+            <div class="step-item active" data-step="1"><span class="step-dot">1</span><span>Personal</span></div>
+            <div class="step-line"></div>
+            <div class="step-item" data-step="2"><span class="step-dot">2</span><span>Vitals</span></div>
+            <div class="step-line"></div>
+            <div class="step-item" data-step="3"><span class="step-dot">3</span><span>Clinical</span></div>
+          </div>
+
+          <div id="assessError" class="alert alert-error hidden" role="alert"></div>
+
+          <form id="assessForm" novalidate>
+            <!-- Step 1 -->
+            <div class="form-step active" data-step="1">
+              <h3>Personal Details</h3>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="f_age">Age (18–120 years)</label>
+                  <input type="number" id="f_age" min="18" max="120" step="1" placeholder="e.g. 52" required>
+                </div>
+                <div class="field">
+                  <label for="f_sex">Biological Sex</label>
+                  <select id="f_sex" required>
+                    <option value="">Select...</option>
+                    <option value="1">Male</option>
+                    <option value="0">Female</option>
+                  </select>
+                </div>
+              </div>
+              <div class="step-actions">
+                <span></span>
+                <button type="button" class="btn btn-primary" data-goto="2">Next: Vitals →</button>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="form-step" data-step="2">
+              <h3>Vital Signs</h3>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="f_bp">Resting Blood Pressure (60–260 mmHg)</label>
+                  <input type="number" id="f_bp" min="60" max="260" step="1" placeholder="e.g. 128" required>
+                </div>
+                <div class="field">
+                  <label for="f_chol">Serum Cholesterol (80–650 mg/dL)</label>
+                  <input type="number" id="f_chol" min="80" max="650" step="1" placeholder="e.g. 215" required>
+                </div>
+                <div class="field">
+                  <label for="f_hr">Max Heart Rate Achieved (40–230 bpm)</label>
+                  <input type="number" id="f_hr" min="40" max="230" step="1" placeholder="e.g. 156" required>
+                </div>
+                <div class="field">
+                  <label for="f_fbs">Fasting Blood Sugar &gt; 120 mg/dL</label>
+                  <select id="f_fbs" required>
+                    <option value="0">No (≤ 120 mg/dL)</option>
+                    <option value="1">Yes (&gt; 120 mg/dL)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="step-actions">
+                <button type="button" class="btn btn-secondary" data-goto="1">← Back</button>
+                <button type="button" class="btn btn-primary" data-goto="3">Next: Clinical →</button>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="form-step" data-step="3">
+              <h3>Clinical Measurements</h3>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="f_cp">Chest Pain Type</label>
+                  <select id="f_cp" required>
+                    <option value="">Select...</option>
+                    <option value="0">0 — Typical Angina</option>
+                    <option value="1">1 — Atypical Angina</option>
+                    <option value="2">2 — Non-anginal Pain</option>
+                    <option value="3">3 — Asymptomatic</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f_ecg">Resting ECG Result</label>
+                  <select id="f_ecg" required>
+                    <option value="0">0 — Normal</option>
+                    <option value="1">1 — ST-T Wave Abnormality</option>
+                    <option value="2">2 — Left Ventricular Hypertrophy</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f_exang">Exercise-Induced Angina</label>
+                  <select id="f_exang" required>
+                    <option value="0">No</option>
+                    <option value="1">Yes</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f_oldpeak">ST Depression / Oldpeak (0.0–10.0)</label>
+                  <input type="number" id="f_oldpeak" min="0" max="10" step="0.1" placeholder="e.g. 1.2" required>
+                </div>
+                <div class="field">
+                  <label for="f_slope">Slope of Peak Exercise ST</label>
+                  <select id="f_slope" required>
+                    <option value="0">0 — Upsloping</option>
+                    <option value="1">1 — Flat</option>
+                    <option value="2">2 — Downsloping</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="f_ca">Major Vessels Colored (0–3)</label>
+                  <select id="f_ca" required>
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                  </select>
+                </div>
+                <div class="field span-2">
+                  <label for="f_thal">Thalassemia (matches dataset encoding 1–3)</label>
+                  <select id="f_thal" required>
+                    <option value="1">1 — Normal</option>
+                    <option value="2">2 — Fixed Defect</option>
+                    <option value="3">3 — Reversible Defect</option>
+                  </select>
+                </div>
+              </div>
+              <div class="step-actions">
+                <button type="button" class="btn btn-secondary" data-goto="2">← Back</button>
+                <button type="submit" class="btn btn-primary" id="submitAssessBtn">Run Encrypted Analysis</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Results View -->
+        <div id="assessResult" class="hidden stack"></div>
+      </section>
+
+      <!-- 3. History -->
+      <section id="view-history" class="view">
+        <div class="page-head">
+          <div>
+            <h2>Assessment History</h2>
+            <p class="muted">Only your own records are accessible. Each row's MAC &amp; ciphertext are verified on read.</p>
+          </div>
+          <div class="row-gap">
+            <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">Export CSV</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="refreshHistoryBtn">Refresh</button>
+          </div>
+        </div>
+
+        <div class="glass-card filter-bar">
+          <div class="field inline-field">
+            <label for="histRiskFilter">Risk Tier</label>
+            <select id="histRiskFilter">
+              <option value="">All Tiers</option>
+              <option value="LOW_RISK">Low Risk</option>
+              <option value="MODERATE_RISK">Moderate Risk</option>
+              <option value="HIGH_RISK">High Risk</option>
+            </select>
+          </div>
+          <div class="field inline-field">
+            <label for="histFrom">From</label>
+            <input type="date" id="histFrom">
+          </div>
+          <div class="field inline-field">
+            <label for="histTo">To</label>
+            <input type="date" id="histTo">
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="applyHistFilterBtn">Apply</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="clearHistFilterBtn">Reset</button>
+        </div>
+
+        <div class="glass-card table-card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Age</th>
+                  <th>BP</th>
+                  <th>Cholesterol</th>
+                  <th>Risk</th>
+                  <th>Votes</th>
+                  <th>Integrity</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span id="historyCount" class="muted small">0 records</span>
+            <div class="row-gap">
+              <button type="button" class="btn btn-secondary btn-xs" id="histPrevBtn">Prev</button>
+              <button type="button" class="btn btn-secondary btn-xs" id="histNextBtn">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Assistant -->
+      <section id="view-assistant" class="view">
+        <div class="page-head">
+          <div>
+            <h2>HeartGuard Assistant</h2>
+            <p class="muted">Server-backed educational guidance grounded in your latest encrypted assessment.</p>
+          </div>
+        </div>
+        <div class="glass-card chat-shell">
+          <div id="chatLog" class="chat-log"></div>
+          <div class="quick-prompts">
+            <button type="button" class="chip-btn" data-prompt="Explain my latest assessment results">Explain my results</button>
+            <button type="button" class="chip-btn" data-prompt="What diet fits my risk tier?">Diet advice</button>
+            <button type="button" class="chip-btn" data-prompt="What should I know about blood pressure?">Blood pressure basics</button>
+            <button type="button" class="chip-btn" data-prompt="How does HeartGuard protect my data?">Security &amp; privacy</button>
+          </div>
+          <form id="chatForm" class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Ask about your results, diet, exercise, or privacy..." maxlength="600" required>
+            <button type="submit" class="btn btn-primary" id="chatSendBtn">Send</button>
+          </form>
+          <p class="muted tiny">For chest pain, shortness of breath, or acute symptoms, call emergency services immediately.</p>
+        </div>
+      </section>
+
+      <!-- 5. Account & Security -->
+      <section id="view-account" class="view">
+        <div class="page-head">
+          <div>
+            <h2>Account &amp; Security</h2>
+            <p class="muted">Manage your credentials and active server-side sessions.</p>
+          </div>
+        </div>
+
+        <div class="grid-2-wide">
+          <div class="glass-card stack">
+            <h3>Profile</h3>
+            <div id="profileInfo" class="kv-list"></div>
+            <hr class="divider">
+            <h3>Change Password</h3>
+            <p class="muted tiny">Changing your password rotates your current session and revokes all other active logins.</p>
+            <div id="pwAlert" class="alert hidden" role="alert"></div>
+            <form id="changePwForm" class="stack" novalidate>
+              <div class="field">
+                <label for="cp_current">Current Password</label>
+                <input type="password" id="cp_current" autocomplete="current-password" required>
+              </div>
+              <div class="field">
+                <label for="cp_new">New Strong Password</label>
+                <input type="password" id="cp_new" autocomplete="new-password" required minlength="10" maxlength="128">
+              </div>
+              <button type="submit" class="btn btn-primary" id="changePwBtn">Update Password</button>
+            </form>
+          </div>
+
+          <div class="glass-card stack">
+            <div class="card-head">
+              <h3>Active Sessions</h3>
+              <button type="button" class="btn btn-secondary btn-xs" id="refreshSessionsBtn">Refresh</button>
+            </div>
+            <div id="sessionsList" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Admin Console (RBAC: admin only) -->
+      <section id="view-admin" class="view admin-only">
+        <div class="page-head">
+          <div>
+            <h2>Admin Security Console</h2>
+            <p class="muted">Role-protected user management, platform telemetry, and tamper-evident audit chain verification.</p>
+          </div>
+          <div class="row-gap">
+            <button type="button" class="btn btn-primary btn-sm" id="verifyChainBtn">Verify Audit Chain</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="refreshAdminBtn">Refresh</button>
+          </div>
+        </div>
+
+        <div id="chainStatusBanner" class="banner hidden"></div>
+
+        <div class="kpi-grid" id="adminKpis"></div>
+
+        <div class="admin-tabs">
+          <button type="button" class="admin-tab active" data-admintab="users">Users</button>
+          <button type="button" class="admin-tab" data-admintab="audit">Audit Logs</button>
+          <button type="button" class="admin-tab" data-admintab="system">System &amp; Controls</button>
+        </div>
+
+        <!-- Admin Users Panel -->
+        <div id="admin-panel-users" class="admin-panel glass-card">
+          <div class="card-head">
+            <h3>User Accounts</h3>
+            <form id="adminUserSearchForm" class="row-gap">
+              <input type="search" id="adminUserSearch" placeholder="Search username or email...">
+              <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+            </form>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Assessments</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Admin Audit Panel -->
+        <div id="admin-panel-audit" class="admin-panel glass-card hidden">
+          <div class="card-head">
+            <h3>Tamper-Evident Audit Trail</h3>
+            <div class="row-gap wrap">
+              <input type="text" id="auditActionFilter" placeholder="Action (e.g. auth.login)">
+              <select id="auditOutcomeFilter">
+                <option value="">All Outcomes</option>
+                <option value="success">Success</option>
+                <option value="failure">Failure</option>
+                <option value="denied">Denied</option>
+              </select>
+              <input type="text" id="auditActorFilter" placeholder="Actor username">
+              <button type="button" class="btn btn-secondary btn-sm" id="applyAuditFilterBtn">Filter</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Time</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Outcome</th>
+                  <th>IP</th>
+                  <th>Target</th>
+                  <th>Chain Hash</th>
+                </tr>
+              </thead>
+              <tbody id="adminAuditBody"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span id="auditCount" class="muted small">0 entries</span>
+            <div class="row-gap">
+              <button type="button" class="btn btn-secondary btn-xs" id="auditPrevBtn">Prev</button>
+              <button type="button" class="btn btn-secondary btn-xs" id="auditNextBtn">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin System Panel -->
+        <div id="admin-panel-system" class="admin-panel glass-card hidden">
+          <h3>Security Controls &amp; ML Artifact Verification</h3>
+          <div id="adminSystemBody" class="stack"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+
+</html>

@@ -44,7 +44,25 @@ Complete production-oriented rebuild of the HeartGuard prototype using **FastAPI
 
 ---
 
-## Production Deployment (PostgreSQL + Docker Compose)
+## Production Deployment
+
+### Option 1: Render (Recommended — Single App + Managed PostgreSQL)
+
+1. Go to [render.com](https://render.com) → **New** → **Blueprint** and connect `nyaswanth012/Heartguard-Clinical-Ai`.
+2. Render automatically reads `render.yaml` and creates both `heartguard-db` (PostgreSQL) and `heartguard-clinical-ai` (Docker web service).
+3. When prompted for secrets:
+   - Generate a `MODEL_SIGNING_KEY` (`python -c "import secrets; print(secrets.token_urlsafe(48))"`), re-sign `models/heartguard_ensemble.sig` locally with that key (`MODEL_SIGNING_KEY=... python -m backend.ml.sign`), commit/push the updated `.sig`, **or** temporarily set `REQUIRE_MODEL_SIGNATURE=false` only while testing.
+   - Set `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, and a strong `BOOTSTRAP_ADMIN_PASSWORD` (10+ chars, upper/lower/digit/symbol).
+4. Click **Apply** — Render builds the hardened Docker container, connects PostgreSQL, verifies `/health`, and serves both API and frontend on one HTTPS origin.
+
+### Option 2: Railway (Single App + PostgreSQL Plugin)
+
+1. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo** → `nyaswanth012/Heartguard-Clinical-Ai` (uses `railway.json` + `Dockerfile`).
+2. Add a **PostgreSQL** database service and link `DATABASE_URL`.
+3. Add environment variables: `ENVIRONMENT=production`, `COOKIE_SECURE=true`, `TRUST_PROXY_HEADERS=true`, `SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, `AUDIT_SIGNING_KEY`, `MODEL_SIGNING_KEY` (matching `models/heartguard_ensemble.sig`), and optional `BOOTSTRAP_ADMIN_*`.
+4. Deploy — Railway runs the container and checks `/health`.
+
+### Option 3: Docker Compose (Self-Hosted)
 
 1. Copy `.env.example` to `.env` and populate strong random secrets:
    ```bash

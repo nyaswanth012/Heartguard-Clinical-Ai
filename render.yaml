@@ -1,0 +1,48 @@
+# Render Blueprint for single-service HeartGuard v2 + managed PostgreSQL
+# Docs: https://render.com/docs/blueprint-spec
+
+databases:
+  - name: heartguard-db
+    plan: free
+    databaseName: heartguard
+    user: heartguard
+
+services:
+  - type: web
+    name: heartguard-clinical-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: ALLOW_REGISTRATION
+        value: "true"
+      - key: REQUIRE_MODEL_SIGNATURE
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: heartguard-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEY
+        generateValue: true
+      - key: AUDIT_SIGNING_KEY
+        generateValue: true
+      # Set MODEL_SIGNING_KEY to match the key used to sign models/heartguard_ensemble.sig
+      # (or run `python -m backend.ml.sign` locally with your production key and commit the updated .sig).
+      - key: MODEL_SIGNING_KEY
+        sync: false
+      # Optional: bootstrap your first admin account safely on first startup
+      - key: BOOTSTRAP_ADMIN_USERNAME
+        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false

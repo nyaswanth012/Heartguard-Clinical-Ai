@@ -81,6 +81,14 @@ class SecurityPrimitivesTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             cfg.validate_and_resolve_secrets()
 
+    def test_postgres_url_normalizes_to_psycopg2(self) -> None:
+        c1 = Settings(database_url="postgres://u:p@host:5432/db")
+        c2 = Settings(database_url="postgresql://u:p@host:5432/db")
+        c3 = Settings(database_url="postgresql+psycopg2://u:p@host:5432/db")
+        self.assertEqual(c1.database_url, "postgresql+psycopg2://u:p@host:5432/db")
+        self.assertEqual(c2.database_url, "postgresql+psycopg2://u:p@host:5432/db")
+        self.assertEqual(c3.database_url, "postgresql+psycopg2://u:p@host:5432/db")
+
     def test_ml_artifact_hmac_tamper_detection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp)
